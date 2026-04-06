@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Speed Grammar – Racing Quiz</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0a0a1a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 480px;
+            height: 700px;
+        }
+
+        #gameCanvas {
+            display: block;
+            border: 2px solid #333;
+            border-radius: 8px;
+            box-shadow: 0 0 40px rgba(0, 200, 255, 0.15);
+        }
+
+        #menuScreen {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #0a0a1a 0%, #1a1a3e 100%);
+            border-radius: 8px;
+            gap: 20px;
+            z-index: 10;
+        }
+
+        #menuScreen h1 {
+            font-size: 42px;
+            color: #00e5ff;
+            text-shadow: 0 0 20px #00e5ff, 0 0 40px #00e5ff;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+        }
+
+        #menuScreen h2 {
+            font-size: 16px;
+            color: #ff9800;
+            text-shadow: 0 0 10px #ff9800;
+            letter-spacing: 2px;
+            margin-top: -10px;
+        }
+
+        .menu-car-icon {
+            font-size: 64px;
+            animation: carBounce 1.5s ease-in-out infinite;
+        }
+
+        @keyframes carBounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        #playerNameInput {
+            padding: 12px 20px;
+            font-size: 18px;
+            border: 2px solid #00e5ff;
+            border-radius: 8px;
+            background: rgba(0, 0, 0, 0.5);
+            color: #fff;
+            text-align: center;
+            outline: none;
+            width: 260px;
+            box-shadow: 0 0 15px rgba(0, 229, 255, 0.3);
+        }
+
+        #playerNameInput::placeholder {
+            color: rgba(255,255,255,0.4);
+        }
+
+        .menu-btn {
+            padding: 14px 40px;
+            font-size: 20px;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            transition: all 0.2s;
+        }
+
+        .btn-play {
+            background: linear-gradient(135deg, #00c853, #00e676);
+            color: #fff;
+            box-shadow: 0 0 20px rgba(0, 200, 83, 0.5);
+        }
+
+        .btn-play:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(0, 200, 83, 0.8);
+        }
+
+        .controls-hint {
+            color: rgba(255,255,255,0.4);
+            font-size: 13px;
+            margin-top: 10px;
+        }
+
+        .controls-hint span {
+            color: #ff9800;
+        }
+
+        #hud {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            right: 12px;
+            display: none;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 5;
+            pointer-events: none;
+        }
+
+        .hud-item {
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 6px;
+            padding: 6px 14px;
+            color: #fff;
+            font-size: 16px;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        #livesDisplay {
+            color: #ff5252;
+            text-shadow: 0 0 10px #ff5252;
+        }
+
+        #scoreDisplay {
+            color: #ffd740;
+            text-shadow: 0 0 10px #ffd740;
+        }
+
+        #carCountDisplay {
+            color: #80deea;
+            font-size: 13px;
+        }
+
+        #pauseOverlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.75);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            z-index: 8;
+            gap: 20px;
+        }
+
+        #pauseOverlay h2 {
+            color: #ff9800;
+            font-size: 36px;
+            text-shadow: 0 0 20px #ff9800;
+            letter-spacing: 4px;
+        }
+
+        .pause-btns {
+            display: flex;
+            gap: 12px;
+        }
+
+        .btn-secondary {
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255,255,255,0.2);
+        }
+
+        #quizModal {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.85);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            z-index: 9;
+            padding: 20px;
+        }
+
+        .quiz-card {
+            background: linear-gradient(135deg, #1a1a3e, #2a2a5e);
+            border: 2px solid #00e5ff;
+            border-radius: 16px;
+            padding: 28px 24px;
+            width: 100%;
+            max-width: 420px;
+            box-shadow: 0 0 30px rgba(0, 229, 255, 0.3);
+        }
+
+        .quiz-badge {
+            text-align: center;
+            font-size: 12px;
+            letter-spacing: 3px;
+            color: #ff9800;
+            text-shadow: 0 0 10px #ff9800;
+            text-transform: uppercase;
+            margin-bottom: 16px;
+        }
+
+        .quiz-question {
+            color: #fff;
+            font-size: 18px;
+            text-align: center;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+
+        .quiz-answers {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .quiz-btn {
+            padding: 12px;
+            font-size: 16px;
+            border: 2px solid rgba(0, 229, 255, 0.4);
+            border-radius: 8px;
+            background: rgba(0, 229, 255, 0.08);
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.15s;
+            text-align: left;
+            font-family: inherit;
+        }
+
+        .quiz-btn:hover {
+            background: rgba(0, 229, 255, 0.2);
+            border-color: #00e5ff;
+            transform: translateX(4px);
+        }
+
+        .quiz-btn.correct {
+            background: rgba(0, 200, 83, 0.3);
+            border-color: #00c853;
+            animation: correctPulse 0.4s ease;
+        }
+
+        .quiz-btn.wrong {
+            background: rgba(255, 82, 82, 0.3);
+            border-color: #ff5252;
+            animation: shake 0.4s ease;
+        }
+
+        @keyframes correctPulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-8px); }
+            40% { transform: translateX(8px); }
+            60% { transform: translateX(-8px); }
+            80% { transform: translateX(8px); }
+        }
+
+        #gameOverScreen, #winScreen {
+            position: absolute;
+            inset: 0;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #0a0a1a 0%, #1a1a3e 100%);
+            border-radius: 8px;
+            z-index: 10;
+            gap: 16px;
+            padding: 20px;
+        }
+
+        .result-title {
+            font-size: 34px;
+            font-weight: bold;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+        }
+
+        .result-title.crash {
+            color: #ff5252;
+            text-shadow: 0 0 20px #ff5252;
+        }
+
+        .result-title.win {
+            color: #ffd740;
+            text-shadow: 0 0 20px #ffd740, 0 0 40px #ffd740;
+            font-size: 28px;
+            text-align: center;
+        }
+
+        .trophy {
+            font-size: 72px;
+            animation: trophyGlow 1.5s ease-in-out infinite;
+        }
+
+        @keyframes trophyGlow {
+            0%, 100% { transform: scale(1); filter: drop-shadow(0 0 10px #ffd740); }
+            50% { transform: scale(1.1); filter: drop-shadow(0 0 25px #ffd740); }
+        }
+
+        .result-subtitle {
+            color: rgba(255,255,255,0.6);
+            font-size: 16px;
+            text-align: center;
+        }
+
+        .final-score {
+            font-size: 48px;
+            color: #ffd740;
+            text-shadow: 0 0 15px #ffd740;
+            font-weight: bold;
+        }
+
+        .result-stars {
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+
+        .leaderboard {
+            background: rgba(0,0,0,0.4);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 10px;
+            padding: 14px 20px;
+            width: 100%;
+            max-width: 340px;
+        }
+
+        .leaderboard h3 {
+            color: #ff9800;
+            text-align: center;
+            font-size: 14px;
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        .leaderboard-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 5px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            font-size: 14px;
+            color: rgba(255,255,255,0.7);
+        }
+
+        .leaderboard-row:last-child {
+            border-bottom: none;
+        }
+
+        .leaderboard-row.top-3 {
+            color: #ffd740;
+            font-weight: bold;
+        }
+
+        .leaderboard-row .rank {
+            width: 28px;
+            color: rgba(255,255,255,0.4);
+            font-size: 12px;
+        }
+
+        .leaderboard-row .lb-name {
+            flex: 1;
+            margin-left: 8px;
+        }
+
+        .leaderboard-row .lb-score {
+            color: #ffd740;
+        }
+
+        .result-btns {
+            display: flex;
+            gap: 12px;
+            margin-top: 8px;
+        }
+
+        .btn-menu {
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+
+        .btn-menu:hover {
+            background: rgba(255,255,255,0.2);
+        }
+
+        .win-stars {
+            font-size: 32px;
+        }
+        
+        .red-flash {
+            position: absolute;
+            inset: 0;
+            background: rgba(255, 0, 0, 0.5);
+            pointer-events: none;
+            z-index: 20;
+            animation: fadeOut 0.6s ease-out forwards;
+        }
+        
+        @keyframes fadeOut {
+            0% { opacity: 1; }
+            100% { opacity: 0; visibility: hidden; }
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="480" height="700"></canvas>
+
+        <div id="hud">
+            <div class="hud-item" id="livesDisplay">❤️❤️❤️</div>
+            <div class="hud-item" id="carCountDisplay">Cars: 0/3</div>
+            <div class="hud-item" id="scoreDisplay">0 PTS</div>
+        </div>
+
+        <div id="menuScreen">
+            <div class="menu-car-icon">🏎️</div>
+            <h1>SPEED GRAMMAR</h1>
+            <h2>⛽ Grammar Pitstop ⛽</h2>
+            <input type="text" id="playerNameInput" placeholder="Enter your name" maxlength="16" />
+            <button class="menu-btn btn-play" id="startBtn">▶ PLAY</button>
+            <div class="controls-hint">
+                <span>← →</span> to switch lanes &nbsp;|&nbsp; <span>SPACE</span> to pause
+            </div>
+        </div>
+
+        <div id="pauseOverlay">
+            <h2>⏸ PAUSED</h2>
+            <div class="pause-btns">
+                <button class="menu-btn btn-play" id="resumeBtn">▶ RESUME</button>
+                <button class="menu-btn btn-secondary" id="pauseMenuBtn">🏠 MENU</button>
+            </div>
+        </div>
+
+        <div id="quizModal">
+            <div class="quiz-card">
+                <div class="quiz-badge">⛽ Grammar Pitstop ⛽</div>
+                <div class="quiz-question" id="quizQuestion"></div>
+                <div class="quiz-answers" id="quizAnswers"></div>
+            </div>
+        </div>
+
+        <div id="gameOverScreen">
+            <div style="font-size: 64px;">💥</div>
+            <div class="result-title crash">CRASH!</div>
+            <div class="result-subtitle">Better luck next time, pilot!</div>
+            <div class="final-score" id="goScore">0</div>
+            <div class="result-stars" id="goStars">☆☆☆</div>
+            <div class="leaderboard" id="goLeaderboard"></div>
+            <div class="result-btns">
+                <button class="menu-btn btn-play" id="goPlayAgainBtn">🔄 PLAY AGAIN</button>
+                <button class="menu-btn btn-menu" id="goMenuBtn">🏠 MENU</button>
+            </div>
+        </div>
+
+        <div id="winScreen">
+            <div class="trophy">🏆</div>
+            <div class="result-title win">You are the<br>best pilot!</div>
+            <div class="win-stars">⭐⭐⭐</div>
+            <div class="final-score" id="winScore">0</div>
+            <div class="result-subtitle">All Grammar Pitstops cleared!</div>
+            <div class="leaderboard" id="winLeaderboard"></div>
+            <div class="result-btns">
+                <button class="menu-btn btn-play" id="winPlayAgainBtn">🔄 PLAY AGAIN</button>
+                <button class="menu-btn btn-menu" id="winMenuBtn">🏠 MENU</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const QUIZ_POOL = [
+            { q: "He ________ (take) a lot of photos in the park.", opts: ["a) take", "b) took", "c) taked"], ans: 1 },
+            { q: "________ they ________ (swim) in the lake?", opts: ["a) Did … swim", "b) Did … swam", "c) Were … swim"], ans: 0 },
+            { q: "She ________ (come) to the party with her brother.", opts: ["a) come", "b) came", "c) comed"], ans: 1 },
+            { q: "We ________ (not see) that film.", opts: ["a) not see", "b) didn't saw", "c) didn't see"], ans: 2 },
+            { q: "________ you ________ (buy) biscuits?", opts: ["a) Did … bought", "b) Did … buy", "c) Were … buy"], ans: 1 },
+            { q: "They ________ (win) the match last week.", opts: ["a) won", "b) win", "c) winned"], ans: 0 },
+            { q: "I ________ (not swim) in the sea last summer.", opts: ["a) not swim", "b) didn't swam", "c) didn't swim"], ans: 2 },
+            { q: "She ________ (not come) home early yesterday.", opts: ["a) not come", "b) didn't came", "c) didn't come"], ans: 2 },
+            { q: "________ the baby ________ (sleep) very well last night?", opts: ["a) Did … sleep", "b) Did … slept", "c) Was … sleep"], ans: 0 },
+            { q: "I ________ (eat) a sandwich for lunch.", opts: ["a) eat", "b) ate", "c) eated"], ans: 1 },
+            { q: "She ________ (not drink) coffee yesterday morning.", opts: ["a) didn't drank", "b) not drink", "c) didn't drink"], ans: 2 },
+            { q: "________ they ________ (leave) the office early?", opts: ["a) Did … left", "b) Were … leave", "c) Did … leave"], ans: 2 },
+            { q: "We ________ (have) a great time at the party.", opts: ["a) had", "b) have", "c) haved"], ans: 0 },
+            { q: "He ________ (not make) dinner yesterday.", opts: ["a) didn't made", "b) didn't make", "c) not make"], ans: 1 },
+            { q: "________ you ________ (meet) your new teacher?", opts: ["a) Did … met", "b) Did … meet", "c) Were … meet"], ans: 1 },
+            { q: "My grandfather ________ (write) a letter to the president.", opts: ["a) wrote", "b) written", "c) write"], ans: 0 },
+            { q: "The child ________ (not draw) a house.", opts: ["a) didn't drew", "b) didn't draw", "c) not draw"], ans: 1 },
+            { q: "________ she ________ (go) to the cinema last night?", opts: ["a) Did … went", "b) Did … go", "c) Was … go"], ans: 1 },
+            { q: "They ________ (listen) to music yesterday.", opts: ["a) listenned", "b) listens", "c) listened"], ans: 2 },
+            { q: "My brother ________ (not cook) breakfast.", opts: ["a) didn't cooked", "b) didn't cook", "c) not cook"], ans: 1 },
+            { q: "________ the children ________ (play) football in the park?", opts: ["a) Did … played", "b) Did … play", "c) Were … play"], ans: 1 },
+            { q: "Everybody ________ (laugh) at the joke.", opts: ["a) laughed", "b) laugh", "c) laught"], ans: 0 },
+            { q: "I ________ (not visit) my cousins last summer.", opts: ["a) didn't visited", "b) didn't visit", "c) not visit"], ans: 1 },
+            { q: "________ he ________ (phone) you yesterday?", opts: ["a) Did … phoned", "b) Was … phone", "c) Did … phone"], ans: 2 }
+        ];
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const ROAD_LEFT = 60;
+        const ROAD_RIGHT = 420;
+        const ROAD_WIDTH = ROAD_RIGHT - ROAD_LEFT;
+        const LANE_WIDTH = ROAD_WIDTH / 3;
+        const LANE_CENTERS = [
+            ROAD_LEFT + LANE_WIDTH * 0.5,
+            ROAD_LEFT + LANE_WIDTH * 1.5,
+            ROAD_LEFT + LANE_WIDTH * 2.5
+        ];
+
+        let gameState = 'menu';
+        let playerName = 'Pilot';
+        let score = 0;
+        let lives = 3;
+        let playerLane = 1;
+        let playerX = LANE_CENTERS[1];
+        let targetX = LANE_CENTERS[1];
+        let speed = 7.0;          // УВЕЛИЧЕНО (было 5)
+        let roadOffset = 0;
+        let carsPassed = 0;
+        let carsForQuiz = 3;
+        let enemies = [];
+        let quizQueue = [];
+        let quizActive = false;
+        let flashTimer = 0;
+        let flashColor = '';
+        let keys = {};
+        let lastSpawnTime = 0;
+        let spawnInterval = 1000;   // УВЕЛИЧЕННАЯ ЧАСТОТА (было 1200)
+
+        const ENEMY_COLORS = ['#e53935', '#8e24aa', '#3949ab', '#00897b', '#f4511e', '#6d4c41'];
+        const ENEMY_BODY_STYLES = [0, 1, 2, 3];
+
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        let audioCtx = null;
+
+        function initAudio() { if (!audioCtx) audioCtx = new AudioCtx(); }
+        function playSound(freq, type, duration, vol = 0.15) {
+            try { initAudio(); const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain(); osc.connect(gain); gain.connect(audioCtx.destination); osc.type = type; osc.frequency.value = freq; gain.gain.setValueAtTime(vol, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration); osc.start(); osc.stop(audioCtx.currentTime + duration); } catch(e) {}
+        }
+        function playCorrect() { playSound(523, 'square', 0.1); setTimeout(() => playSound(659, 'square', 0.1), 100); setTimeout(() => playSound(784, 'square', 0.15), 200); }
+        function playWrong() { playSound(200, 'sawtooth', 0.3); }
+        function playCrash() { playSound(100, 'sawtooth', 0.4, 0.3); playSound(80, 'square', 0.3, 0.2); }
+        function playEngine() { playSound(80 + speed * 3, 'sawtooth', 0.05, 0.02); }
+        
+        function showRedFlash() {
+            const flashDiv = document.createElement('div');
+            flashDiv.className = 'red-flash';
+            document.getElementById('gameContainer').appendChild(flashDiv);
+            setTimeout(() => { if (flashDiv && flashDiv.remove) flashDiv.remove(); }, 600);
+        }
+
+        // -------------------- ЛИДЕРБОРД ТОЛЬКО ТОП-3 --------------------
+        function getLeaderboard() { 
+            try { 
+                return JSON.parse(localStorage.getItem('speedGrammarLB') || '[]'); 
+            } catch { 
+                return []; 
+            } 
+        }
+        
+        function saveScore(name, pts) { 
+            let lb = getLeaderboard(); 
+            lb.push({ name, score: pts }); 
+            lb.sort((a, b) => b.score - a.score); 
+            // Оставляем только 3 лучших результата
+            const topThree = lb.slice(0, 3); 
+            localStorage.setItem('speedGrammarLB', JSON.stringify(topThree)); 
+            return topThree; 
+        }
+        
+        function renderLeaderboard(containerId) {
+            const lb = getLeaderboard(); 
+            const el = document.getElementById(containerId); 
+            let html = '<h3>🏆 Top Pilots (TOP 3)</h3>';
+            if (lb.length === 0) html += '<div style="color:rgba(255,255,255,0.4);text-align:center;font-size:13px;">No scores yet</div>';
+            else { 
+                lb.forEach((entry, i) => { 
+                    const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : ''; 
+                    const topClass = i < 3 ? 'top-3' : ''; 
+                    html += `<div class="leaderboard-row ${topClass}"><span class="rank">${i + 1}</span><span class="lb-name">${medal} ${entry.name}</span><span class="lb-score">${entry.score} pts</span></div>`; 
+                }); 
+            }
+            el.innerHTML = html;
+        }
+        
+        function getStars(s) { if (s >= 200) return '⭐⭐⭐'; if (s >= 100) return '⭐⭐'; if (s >= 10) return '⭐'; return '☆☆☆'; }
+        function shuffle(arr) { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+        function drawRoad() {
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, 250); skyGrad.addColorStop(0, '#0a0a1a'); skyGrad.addColorStop(1, '#1a1a3e'); ctx.fillStyle = skyGrad; ctx.fillRect(0, 0, 480, 250);
+            ctx.fillStyle = 'rgba(255,255,255,0.5)'; for (let i = 0; i < 40; i++) { const sx = (i * 73 + 17) % 480; const sy = (i * 41 + 11) % 200; ctx.beginPath(); ctx.arc(sx, sy, Math.random() < 0.1 ? 1.5 : 0.8, 0, Math.PI * 2); ctx.fill(); }
+            ctx.fillStyle = '#fffde7'; ctx.shadowColor = '#fffde7'; ctx.shadowBlur = 20; ctx.beginPath(); ctx.arc(380, 60, 25, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+            const grassGrad = ctx.createLinearGradient(0, 250, 0, 700); grassGrad.addColorStop(0, '#1b5e20'); grassGrad.addColorStop(1, '#2e7d32'); ctx.fillStyle = grassGrad; ctx.fillRect(0, 250, 480, 450);
+            const roadGrad = ctx.createLinearGradient(ROAD_LEFT, 0, ROAD_RIGHT, 0); roadGrad.addColorStop(0, '#37474f'); roadGrad.addColorStop(0.5, '#455a64'); roadGrad.addColorStop(1, '#37474f'); ctx.fillStyle = roadGrad; ctx.fillRect(ROAD_LEFT, 250, ROAD_WIDTH, 450);
+            ctx.strokeStyle = '#ff9800'; ctx.shadowColor = '#ff9800'; ctx.shadowBlur = 12; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(ROAD_LEFT, 250); ctx.lineTo(ROAD_LEFT, 700); ctx.stroke(); ctx.beginPath(); ctx.moveTo(ROAD_RIGHT, 250); ctx.lineTo(ROAD_RIGHT, 700); ctx.stroke(); ctx.shadowBlur = 0;
+            ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 3; ctx.setLineDash([30, 25]); ctx.lineDashOffset = -roadOffset;
+            for (let i = 1; i <= 2; i++) { const lx = ROAD_LEFT + LANE_WIDTH * i; ctx.beginPath(); ctx.moveTo(lx, 250); ctx.lineTo(lx, 700); ctx.stroke(); }
+            ctx.setLineDash([]);
+            ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 2;
+            for (let i = 0; i < 6; i++) { const lx = ROAD_LEFT - 15 - i * 12; const y = ((roadOffset * 3 + i * 80) % 300) + 250; ctx.beginPath(); ctx.moveTo(lx, y); ctx.lineTo(lx, y + 40); ctx.stroke(); const rx = ROAD_RIGHT + 15 + i * 12; ctx.beginPath(); ctx.moveTo(rx, y); ctx.lineTo(rx, y + 40); ctx.stroke(); }
+        }
+
+        function roundRect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r); ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h); ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r); ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath(); }
+        function shadeColor(color, amount) { const hex = color.replace('#', ''); const r = Math.max(0, Math.min(255, parseInt(hex.substr(0,2), 16) + amount)); const g = Math.max(0, Math.min(255, parseInt(hex.substr(2,2), 16) + amount)); const b = Math.max(0, Math.min(255, parseInt(hex.substr(4,2), 16) + amount)); return `rgb(${r},${g},${b})`; }
+
+        function drawCar(cx, cy, color, bodyStyle, isPlayer) {
+            ctx.save(); ctx.translate(cx, cy); const w = 36, h = 60;
+            ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(3, 5, w * 0.55, 10, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = color; if (isPlayer) { ctx.shadowColor = color; ctx.shadowBlur = 18; }
+            if (bodyStyle === 0) { ctx.beginPath(); roundRect(ctx, -w/2, -h/2, w, h, 6); ctx.fill(); ctx.shadowBlur = 0; ctx.fillStyle = shadeColor(color, -20); ctx.beginPath(); roundRect(ctx, -w/2 + 4, -h/2 + 16, w - 8, h - 34, 4); ctx.fill(); }
+            else if (bodyStyle === 1) { ctx.beginPath(); roundRect(ctx, -w/2, -h/2, w, h, 8); ctx.fill(); ctx.shadowBlur = 0; ctx.fillStyle = shadeColor(color, -25); ctx.beginPath(); roundRect(ctx, -w/2 + 3, -h/2 + 14, w - 6, h - 32, 5); ctx.fill(); }
+            else if (bodyStyle === 2) { ctx.beginPath(); roundRect(ctx, -w/2 - 2, -h/2, w + 4, h, 4); ctx.fill(); ctx.shadowBlur = 0; ctx.fillStyle = shadeColor(color, -15); ctx.beginPath(); roundRect(ctx, -w/2, -h/2 + 12, w, h - 24, 3); ctx.fill(); }
+            else { ctx.beginPath(); roundRect(ctx, -w/2, -h/2, w, h, 10); ctx.fill(); ctx.shadowBlur = 0; ctx.fillStyle = shadeColor(color, -20); ctx.beginPath(); roundRect(ctx, -w/2 + 5, -h/2 + 18, w - 10, h - 38, 4); ctx.fill(); }
+            ctx.fillStyle = isPlayer ? 'rgba(0, 220, 255, 0.6)' : 'rgba(100, 180, 255, 0.5)'; ctx.beginPath(); roundRect(ctx, -w/2 + 5, -h/2 + 7, w - 10, 13, 3); ctx.fill();
+            ctx.fillStyle = isPlayer ? 'rgba(0, 180, 220, 0.5)' : 'rgba(80, 150, 220, 0.4)'; ctx.beginPath(); roundRect(ctx, -w/2 + 5, h/2 - 16, w - 10, 10, 3); ctx.fill();
+            ctx.fillStyle = isPlayer ? '#fff9c4' : '#fffde7'; ctx.shadowColor = isPlayer ? '#fff9c4' : '#fffde7'; ctx.shadowBlur = isPlayer ? 10 : 6; ctx.beginPath(); ctx.ellipse(-w/2 + 7, -h/2 + 2, 4, 3, 0, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.ellipse(w/2 - 7, -h/2 + 2, 4, 3, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#ff1744'; ctx.shadowColor = '#ff1744'; ctx.shadowBlur = isPlayer ? 10 : 5; ctx.beginPath(); ctx.ellipse(-w/2 + 6, h/2 - 2, 4, 3, 0, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.ellipse(w/2 - 6, h/2 - 2, 4, 3, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.shadowBlur = 0; ctx.fillStyle = '#1a1a1a'; ctx.beginPath(); roundRect(ctx, -w/2 - 4, -h/2 + 6, 6, 16, 2); ctx.fill(); ctx.beginPath(); roundRect(ctx, w/2 - 2, -h/2 + 6, 6, 16, 2); ctx.fill(); ctx.beginPath(); roundRect(ctx, -w/2 - 4, h/2 - 22, 6, 16, 2); ctx.fill(); ctx.beginPath(); roundRect(ctx, w/2 - 2, h/2 - 22, 6, 16, 2); ctx.fill();
+            ctx.fillStyle = '#555'; ctx.beginPath(); roundRect(ctx, -w/2 - 3, -h/2 + 9, 3, 10, 1); ctx.fill(); ctx.beginPath(); roundRect(ctx, w/2, -h/2 + 9, 3, 10, 1); ctx.fill(); ctx.beginPath(); roundRect(ctx, -w/2 - 3, h/2 - 19, 3, 10, 1); ctx.fill(); ctx.beginPath(); roundRect(ctx, w/2, h/2 - 19, 3, 10, 1); ctx.fill();
+            if (isPlayer) { ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(-2, -h/2, 4, h); }
+            ctx.restore();
+        }
+
+        function spawnEnemy() {
+            const lane = Math.floor(Math.random() * 3);
+            const color = ENEMY_COLORS[Math.floor(Math.random() * ENEMY_COLORS.length)];
+            const style = ENEMY_BODY_STYLES[Math.floor(Math.random() * ENEMY_BODY_STYLES.length)];
+            enemies.push({ lane, x: LANE_CENTERS[lane], y: -80, color, bodyStyle: style, speed: speed * 0.3 + Math.random() * 2 + 2 });
+        }
+
+        function updateEnemies() {
+            const now = Date.now();
+            if (now - lastSpawnTime > spawnInterval && enemies.length < 6) { spawnEnemy(); lastSpawnTime = now; spawnInterval = Math.max(800, 1400 - score * 2); }
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                const e = enemies[i]; e.y += speed + e.speed * 0.5;
+                if (e.y > 680) { enemies.splice(i, 1); if (!quizActive) { carsPassed++; updateHUD(); if (carsPassed >= carsForQuiz && !quizActive) triggerQuiz(); } continue; }
+                if (!quizActive && Math.abs(e.x - playerX) < 30 && Math.abs(e.y - 560) < 55) { lives--; carsPassed = 0; playCrash(); flashTimer = 15; flashColor = 'rgba(255, 0, 0, 0.3)'; enemies.splice(i, 1); updateHUD(); if (lives <= 0) endGame(); }
+            }
+        }
+
+        function buildQuizQueue() { quizQueue = shuffle(QUIZ_POOL); }
+        function triggerQuiz() { quizActive = true; gameState = 'quiz'; if (quizQueue.length === 0) buildQuizQueue(); const question = quizQueue.shift(); showQuizModal(question); }
+        
+        function showQuizModal(q) {
+            document.getElementById('quizModal').style.display = 'flex';
+            document.getElementById('quizQuestion').textContent = q.q;
+            const answersEl = document.getElementById('quizAnswers');
+            answersEl.innerHTML = '';
+            q.opts.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'quiz-btn';
+                btn.textContent = opt;
+                btn.dataset.index = idx;
+                btn.addEventListener('click', () => handleAnswer(idx, q, btn));
+                answersEl.appendChild(btn);
+            });
+        }
+
+        function handleAnswer(selected, question, btnEl) {
+            const btns = document.querySelectorAll('.quiz-btn');
+            btns.forEach(b => b.style.pointerEvents = 'none');
+            
+            if (selected === question.ans) {
+                btnEl.classList.add('correct');
+                score += 10;
+                playCorrect();
+                flashTimer = 10;
+                flashColor = 'rgba(0, 200, 83, 0.3)';
+                setTimeout(() => {
+                    document.getElementById('quizModal').style.display = 'none';
+                    quizActive = false;
+                    carsPassed = 0;
+                    updateHUD();
+                    gameState = 'playing';
+                }, 600);
+            } else {
+                btnEl.classList.add('wrong');
+                btns[question.ans].classList.add('correct');
+                playWrong();
+                showRedFlash();
+                quizQueue.unshift(question);
+                setTimeout(() => {
+                    document.getElementById('quizModal').style.display = 'none';
+                    quizActive = false;
+                    carsPassed = 0;
+                    updateHUD();
+                    gameState = 'playing';
+                }, 800);
+            }
+        }
+
+        function startGame() {
+            initAudio();
+            playerName = document.getElementById('playerNameInput').value.trim() || 'Pilot';
+            score = 0; lives = 3; playerLane = 1; playerX = LANE_CENTERS[1]; targetX = LANE_CENTERS[1];
+            speed = 6.2;          // увеличенная скорость
+            roadOffset = 0; carsPassed = 0; enemies = []; quizActive = false; lastSpawnTime = Date.now(); spawnInterval = 1100;
+            buildQuizQueue();
+            document.getElementById('menuScreen').style.display = 'none';
+            document.getElementById('gameOverScreen').style.display = 'none';
+            document.getElementById('winScreen').style.display = 'none';
+            document.getElementById('pauseOverlay').style.display = 'none';
+            document.getElementById('hud').style.display = 'flex';
+            document.getElementById('quizModal').style.display = 'none';
+            updateHUD();
+            gameState = 'playing';
+        }
+
+        function endGame() {
+            gameState = 'gameover';
+            quizActive = false;
+            document.getElementById('hud').style.display = 'none';
+            document.getElementById('quizModal').style.display = 'none';
+            document.getElementById('gameOverScreen').style.display = 'flex';
+            document.getElementById('goScore').textContent = score + ' pts';
+            document.getElementById('goStars').textContent = getStars(score);
+            saveScore(playerName, score);
+            renderLeaderboard('goLeaderboard');
+        }
+
+        function showWinScreen() {
+            gameState = 'win';
+            quizActive = false;
+            document.getElementById('hud').style.display = 'none';
+            document.getElementById('winScreen').style.display = 'flex';
+            document.getElementById('winScore').textContent = score + ' pts';
+            saveScore(playerName, score);
+            renderLeaderboard('winLeaderboard');
+            playCorrect(); playCorrect();
+        }
+
+        function goToMenu() { gameState = 'menu'; document.getElementById('menuScreen').style.display = 'flex'; document.getElementById('gameOverScreen').style.display = 'none'; document.getElementById('winScreen').style.display = 'none'; document.getElementById('pauseOverlay').style.display = 'none'; document.getElementById('hud').style.display = 'none'; document.getElementById('quizModal').style.display = 'none'; }
+        function togglePause() { if (gameState === 'playing') { gameState = 'paused'; document.getElementById('pauseOverlay').style.display = 'flex'; } else if (gameState === 'paused') { gameState = 'playing'; document.getElementById('pauseOverlay').style.display = 'none'; } }
+        function updateHUD() { const hearts = '❤️'.repeat(lives) + '🖤'.repeat(Math.max(0, 3 - lives)); document.getElementById('livesDisplay').textContent = hearts; document.getElementById('scoreDisplay').textContent = score + ' PTS'; document.getElementById('carCountDisplay').textContent = `Cars: ${carsPassed}/${carsForQuiz}`; }
+
+        document.addEventListener('keydown', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') e.preventDefault(); keys[e.key] = true; if (e.key === ' ' && (gameState === 'playing' || gameState === 'paused')) { e.preventDefault(); togglePause(); } });
+        document.addEventListener('keyup', e => { keys[e.key] = false; });
+
+        let lastTime = 0; let engineSoundTimer = 0;
+        function gameLoop(timestamp) {
+            const dt = timestamp - lastTime; lastTime = timestamp;
+            ctx.clearRect(0, 0, 480, 700);
+            drawRoad();
+            if (gameState === 'playing' || gameState === 'paused' || gameState === 'quiz') {
+                if (flashTimer > 0) { ctx.fillStyle = flashColor; ctx.fillRect(0, 0, 480, 700); flashTimer--; }
+                if (gameState === 'playing') {
+                    if (keys['ArrowLeft'] && playerLane > 0) { playerLane--; targetX = LANE_CENTERS[playerLane]; keys['ArrowLeft'] = false; }
+                    if (keys['ArrowRight'] && playerLane < 2) { playerLane++; targetX = LANE_CENTERS[playerLane]; keys['ArrowRight'] = false; }
+                    playerX += (targetX - playerX) * 0.15;
+                    roadOffset += speed; if (roadOffset > 55) roadOffset = 0;
+                    speed = Math.min(12.5, 7.0 + score / 45);
+                    updateEnemies();
+                    engineSoundTimer++; if (engineSoundTimer > 8) { playEngine(); engineSoundTimer = 0; }
+                }
+                enemies.forEach(e => drawCar(e.x, e.y, e.color, e.bodyStyle, false));
+                drawCar(playerX, 560, '#00bcd4', 0, true);
+                if (gameState === 'playing') updateHUD();
+            }
+            requestAnimationFrame(gameLoop);
+        }
+
+        document.getElementById('startBtn').addEventListener('click', startGame);
+        document.getElementById('resumeBtn').addEventListener('click', togglePause);
+        document.getElementById('pauseMenuBtn').addEventListener('click', goToMenu);
+        document.getElementById('goPlayAgainBtn').addEventListener('click', startGame);
+        document.getElementById('goMenuBtn').addEventListener('click', goToMenu);
+        document.getElementById('winPlayAgainBtn').addEventListener('click', startGame);
+        document.getElementById('winMenuBtn').addEventListener('click', goToMenu);
+        document.getElementById('playerNameInput').addEventListener('keydown', e => { if (e.key === 'Enter') startGame(); });
+
+        requestAnimationFrame(gameLoop);
+    </script>
+</body>
+</html>
